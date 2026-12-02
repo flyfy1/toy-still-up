@@ -1,0 +1,40 @@
+{
+  "name": "Still Up? · integ.life",
+  "short_name": "Still Up?",
+  "description": "A winter night, a red peony quilt and a phone under it. Hold anywhere to read: the quilt glows and the chapter fills, and every chapter moves the clock on half an hour. When the light comes on under the door, let go. Sometimes it is Dad going to the toilet; sometimes the door opens, and if the quilt is glowing, Mum takes the phone. Read too long without a rest and the phone is warm, and Mum checks that too. Reach six in the morning and the alarm rings. A tiny nerve toy, no sign-up.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#141A28",
+  "theme_color": "#141A28",
+  "categories": [
+    "games",
+    "entertainment",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
