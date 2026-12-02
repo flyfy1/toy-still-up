@@ -153,7 +153,7 @@ export default function App() {
           } else if (SHOT === 'dawn') say(t('sneak_l15'))
           else if (SHOT === 'eve') say(t('sneak_eve1'), true, 0, t('sneak_eve0'))
           else if (SHOT === 'hot') say(t('sneak_l11'))
-          else if (SHOT === 'torch') say(t('sneak_l10'))
+          else if (SHOT === 'torch') say(t(Q.get('device') === '1' ? 'sneak_l9' : 'sneak_l10'))
           document.body.dataset.ready = '1'
         },
         onFirst() {

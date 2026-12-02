@@ -385,6 +385,7 @@ export function startGame(host: HTMLElement, hooks: GameHooks, words: Words): Ga
     mode === 'caught' ||
     (mode === 'play' && !eve && at(evs, playT()).i >= 0) ||
     (stripA > 0 && stripA < 1) ||
+    (eve && stripA < 1 && (mode === 'intro' || mode === 'play')) ||
     (doorU > 0 && doorU < 1) ||
     (dawnAt !== null && dawnU < 1) ||
     (catEyes > 0 && catEyes < 1) ||
@@ -778,7 +779,11 @@ export function startGame(host: HTMLElement, hooks: GameHooks, words: Words): Ga
 
   resize()
   if (SHOT) runShot()
-  else arm()
+  else {
+    arm()
+    // New Year's Eve: the corridor light is on from the start (it fades in, then the frames stop)
+    if (eve) wake()
+  }
 
   /** the card's picture: the bed, the glow on and the clock (a square from the pillow to the nightstand) */
   function crop(): HTMLCanvasElement {

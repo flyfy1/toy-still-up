@@ -612,9 +612,11 @@ function bed(g: G, p: RoomPal, lit: boolean) {
   // the sheet on the mattress
   g.fillStyle = p.sheet
   g.beginPath()
+  // (tucked under the quilt at the foot: its far corner rounded, its right edge inside the quilt's)
   g.moveTo(58, 520)
-  g.lineTo(334, 520)
-  g.lineTo(340, 770)
+  g.lineTo(300, 520)
+  g.quadraticCurveTo(326, 520, 328, 548)
+  g.lineTo(330, 770)
   g.lineTo(58, 770)
   g.closePath()
   g.fill()
@@ -865,24 +867,26 @@ export function bakeGlow(S: number, kind: GlowKind): Spr {
   g.drawImage(m.c, 0, 0)
   g.restore()
   // the slit: where the quilt is lifted near the pillow, a soft rim along the top edge, x 96 to 200
+  // (faded along x by a gradient, so it has no ends: it rises from the pillow and dies away past x 200)
   g.save()
-  g.beginPath()
-  g.rect(84, 480, 132, 80)
-  g.clip()
   g.lineCap = 'round'
   for (const [lw, a] of [
     [12, 0.08],
     [6, 0.16],
     [2.5, 0.5],
   ] as [number, number][]) {
+    const rg = g.createLinearGradient(84, 0, 240, 0)
+    rg.addColorStop(0, rgba(col, 0))
+    rg.addColorStop(0.12, rgba(col, a))
+    rg.addColorStop(0.65, rgba(col, a))
+    rg.addColorStop(1, rgba(col, 0))
     g.beginPath()
     quiltTop(g)
-    g.strokeStyle = rgba(col, a)
+    g.strokeStyle = rg
     g.lineWidth = lw
     g.stroke()
   }
   g.restore()
-  // the rim fades out along the top edge past x 200
   return { c, s: S, x, y }
 }
 
@@ -961,16 +965,32 @@ export function drawHem(g: G, u: number, col: [number, number, number], dim: num
   g.lineCap = 'round'
   g.lineJoin = 'round'
   // the quilt's thickness: a soft dark band above the edge
-  for (const [w, a, dy] of [
-    [14, 0.35, -6],
-    [8, 0.9, -4],
-  ] as [number, number, number][]) {
+  // in the quilt's own red, catching a little of the glow, and melting into the quilt toward the mattress
+  // (no dark stubs at the feet)
+  for (const [w, a, dy, rgb] of [
+    [16, 0.3, -7, '40,14,20'],
+    [9, 0.95, -4, '92,30,38'],
+  ] as [number, number, number, string][]) {
+    const bg = g.createLinearGradient(0, MOUTH.apex - 20, 0, MOUTH.y)
+    bg.addColorStop(0, `rgba(${rgb},${a})`)
+    bg.addColorStop(0.7, `rgba(${rgb},${a * 0.8})`)
+    bg.addColorStop(1, `rgba(${rgb},0)`)
     g.beginPath()
     mouthArch(g, u, dy)
-    g.strokeStyle = `rgba(30,12,16,${a})`
+    g.strokeStyle = bg
     g.lineWidth = w
     g.stroke()
   }
+  // a hint of the print on the lifted edge: small peony dots along it
+  g.save()
+  g.beginPath()
+  mouthArch(g, u, -4)
+  g.setLineDash([3, 11])
+  g.lineDashOffset = 4
+  g.strokeStyle = `rgba(200,90,100,${0.45 * u})`
+  g.lineWidth = 3
+  g.stroke()
+  g.restore()
   // the lining's edge, lit by the device: brightest at the top of the opening, gone where it meets the mattress
   const lg = g.createLinearGradient(0, MOUTH.apex - 10, 0, MOUTH.y)
   const c = `255,${Math.round(170 + col[1] * 0.15)},130`
@@ -1063,6 +1083,18 @@ export function drawPhone(g: G, device: 0 | 1, title: string, text: string, scro
     const ly = top + 13 + i * lh - off
     if (ly > top - lh && ly < bottom + lh) g.fillText(l, x + bx + 6, ly)
   })
+  // the lines scroll under soft edges (a reading app's fade), never sliced
+  const paper = old ? '207,239,204' : '246,238,220'
+  for (const [y0, y1] of [
+    [top, top + 9],
+    [bottom, bottom - 14],
+  ]) {
+    const fg = g.createLinearGradient(0, y0, 0, y1)
+    fg.addColorStop(0, `rgba(${paper},1)`)
+    fg.addColorStop(1, `rgba(${paper},0)`)
+    g.fillStyle = fg
+    g.fillRect(x + bx, Math.min(y0, y1), sw, Math.abs(y1 - y0))
+  }
   g.restore()
   // the progress bar
   g.fillStyle = old ? 'rgba(30,58,36,0.18)' : 'rgba(58,42,28,0.14)'
