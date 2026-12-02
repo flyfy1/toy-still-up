@@ -27,7 +27,7 @@ export const CLOCK = { x: 344, y: 592 } as const
 /** the cat, curled at the foot end */
 export const CAT = { x: 292, y: 548, w: 54 } as const
 /** the tent mouth: where the quilt's near edge lifts off the mattress; feet at the mattress's edge (y 702) */
-export const MOUTH = { x0: 66, x1: 262, y: 702, apex: 572 } as const
+export const MOUTH = { x0: 66, x1: 262, y: 702, apex: 556, cx: 152 } as const
 /** the phone (scene px), propped in the mouth */
 export const PHONE = { w: 100, h: 126 } as const
 /** the wedge of light from the open door (spec 4) */
@@ -893,13 +893,41 @@ export function bakeGlow(S: number, kind: GlowKind): Spr {
 // ---------------------------------------------------------------- the tent mouth, the phone, the book
 /** the mouth's outline at openness u (0 shut, 1 open): the quilt's edge lifted from foot to foot, highest a little
  *  left of centre (toward the pillow), with a soft wave in it */
-function mouthArch(g: G, u: number, dy = 0) {
+type P = [number, number]
+/** the lifted edge as three cubics: steep up from the pillow side to a pinch (where the hand holds the quilt up, the
+ *  highest point), then a long sag down to the foot side. Not symmetric: it is fabric, not a doorway. */
+function mouthSegs(u: number, dy = 0): [P, P, P, P][] {
   const { x0, x1, y, apex } = MOUTH
   const h = (y - apex) * u
-  g.moveTo(x0, y + dy)
-  g.bezierCurveTo(x0 - 2, y - h * 1.02 + dy, 130, y - h * 1.36 + dy, 168, y - h * 1.0 + dy)
-  g.bezierCurveTo(206, y - h * 0.72 + dy, x1 + 4, y - h * 0.86 + dy, x1, y + dy)
+  const Y = (k: number) => y - h * k + dy
+  return [
+    [[x0, Y(0)], [x0 + 4, Y(0.72)], [98, Y(1.02)], [PINCH.x, Y(1)]],
+    [[PINCH.x, Y(1)], [150, Y(1.0)], [206, Y(0.84)], [236, Y(0.6)]],
+    [[236, Y(0.6)], [254, Y(0.42)], [x1 + 2, Y(0.14)], [x1, Y(0)]],
+  ]
 }
+function mouthArch(g: G, u: number, dy = 0) {
+  const s = mouthSegs(u, dy)
+  g.moveTo(s[0][0][0], s[0][0][1])
+  for (const [, a, b, c] of s) g.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1])
+}
+/** points along the lifted edge (with the direction there), for the print on it */
+function mouthPts(u: number, dy: number, step: number): [number, number, number][] {
+  const out: [number, number, number][] = []
+  for (const [p0, p1, p2, p3] of mouthSegs(u, dy)) {
+    for (let t = 0; t < 1; t += step) {
+      const m = 1 - t
+      const x = m * m * m * p0[0] + 3 * m * m * t * p1[0] + 3 * m * t * t * p2[0] + t * t * t * p3[0]
+      const yy = m * m * m * p0[1] + 3 * m * m * t * p1[1] + 3 * m * t * t * p2[1] + t * t * t * p3[1]
+      const dx = 3 * m * m * (p1[0] - p0[0]) + 6 * m * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0])
+      const dyy = 3 * m * m * (p1[1] - p0[1]) + 6 * m * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1])
+      out.push([x, yy, Math.atan2(dyy, dx)])
+    }
+  }
+  return out
+}
+/** where the quilt is held up: the pinch, a little toward the pillow */
+const PINCH = { x: 122 } as const
 /** the tent's inside, as a clip for what stands in it */
 export function mouthClip(g: G, u: number) {
   g.beginPath()
@@ -964,33 +992,87 @@ export function drawHem(g: G, u: number, col: [number, number, number], dim: num
   g.save()
   g.lineCap = 'round'
   g.lineJoin = 'round'
-  // the quilt's thickness: a soft dark band above the edge
-  // in the quilt's own red, catching a little of the glow, and melting into the quilt toward the mattress
-  // (no dark stubs at the feet)
-  for (const [w, a, dy, rgb] of [
-    [16, 0.3, -7, '40,14,20'],
-    [9, 0.95, -4, '92,30,38'],
-  ] as [number, number, number, string][]) {
-    const bg = g.createLinearGradient(0, MOUTH.apex - 20, 0, MOUTH.y)
+  // the lifted flap: a band of the cover, its print side toward us, catching the glow from under it; it melts into
+  // the quilt toward the mattress (no stubs at the feet)
+  const fade = (rgb: string, a: number) => {
+    const bg = g.createLinearGradient(0, MOUTH.apex - 24, 0, MOUTH.y)
     bg.addColorStop(0, `rgba(${rgb},${a})`)
-    bg.addColorStop(0.7, `rgba(${rgb},${a * 0.8})`)
+    bg.addColorStop(0.65, `rgba(${rgb},${a * 0.85})`)
     bg.addColorStop(1, `rgba(${rgb},0)`)
+    return bg
+  }
+  for (const [w, a, dy, rgb] of [
+    [26, 0.35, -11, '36,12,18'],
+    [18, 1, -9, '128,34,40'],
+  ] as [number, number, number, string][]) {
     g.beginPath()
     mouthArch(g, u, dy)
-    g.strokeStyle = bg
+    g.strokeStyle = fade(rgb, a)
     g.lineWidth = w
     g.stroke()
   }
-  // a hint of the print on the lifted edge: small peony dots along it
-  g.save()
-  g.beginPath()
-  mouthArch(g, u, -4)
-  g.setLineDash([3, 11])
-  g.lineDashOffset = 4
-  g.strokeStyle = `rgba(200,90,100,${0.45 * u})`
-  g.lineWidth = 3
-  g.stroke()
-  g.restore()
+  // the print on it: small peonies and leaves along the flap, lit from below, fading toward the feet
+  const pts = mouthPts(u, -9, 1 / 7)
+  pts.forEach(([x, y, a], i) => {
+    const k = Math.max(0, Math.min(1, (MOUTH.y - 8 - y) / 50)) * u
+    if (k <= 0.02) return
+    g.save()
+    g.translate(x, y)
+    g.rotate(a)
+    g.globalAlpha = k
+    if (i % 2 === 0) {
+      // a peony: five round petals, a gold heart
+      g.fillStyle = '#E8788C'
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2
+        g.beginPath()
+        g.ellipse(Math.cos(pa) * 3.6, Math.sin(pa) * 2.6, 3.4, 2.6, pa, 0, Math.PI * 2)
+        g.fill()
+      }
+      g.fillStyle = '#FFD25A'
+      g.beginPath()
+      g.arc(0, 0, 1.6, 0, Math.PI * 2)
+      g.fill()
+    } else {
+      // a pair of leaves
+      g.fillStyle = '#3F8A4E'
+      for (const s of [-1, 1]) {
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.quadraticCurveTo(4, s * 4, 9, s * 1)
+        g.quadraticCurveTo(4, s * 0.5, 0, 0)
+        g.fill()
+      }
+    }
+    g.restore()
+  })
+  // the pinch, where a hand holds the quilt up from inside: soft folds radiating from it into the flap and the quilt
+  const top = mouthPts(u, -9, 1 / 7)[7] ?? [PINCH.x, MOUTH.apex, 0]
+  const [px, py] = [PINCH.x, top[1]]
+  for (const [dx, dyy, w] of [
+    [-26, 30, 7],
+    [34, -6, 8],
+    [22, 26, 6],
+    [-8, -26, 6],
+  ]) {
+    for (const [ww, a] of [
+      [w * 2, 0.22],
+      [w, 0.4],
+    ]) {
+      g.beginPath()
+      g.moveTo(px, py + 2)
+      g.quadraticCurveTo(px + dx * 0.5 + dyy * 0.2, py + dyy * 0.5 - dx * 0.15, px + dx, py + dyy)
+      g.strokeStyle = `rgba(30,6,10,${a * u})`
+      g.lineWidth = ww
+      g.stroke()
+    }
+  }
+  // the gathered fabric at the pinch catches the glow
+  const pg = g.createRadialGradient(px, py + 4, 1, px, py + 4, 14)
+  pg.addColorStop(0, `rgba(255,170,140,${0.35 * dim * u})`)
+  pg.addColorStop(1, 'rgba(255,170,140,0)')
+  g.fillStyle = pg
+  g.fillRect(px - 14, py - 10, 28, 28)
   // the lining's edge, lit by the device: brightest at the top of the opening, gone where it meets the mattress
   const lg = g.createLinearGradient(0, MOUTH.apex - 10, 0, MOUTH.y)
   const c = `255,${Math.round(170 + col[1] * 0.15)},130`
@@ -1032,7 +1114,7 @@ export function drawPhone(g: G, device: 0 | 1, title: string, text: string, scro
   const old = device === 1
   const w = old ? 84 : PHONE.w
   const h = old ? 110 : PHONE.h
-  const x = 164 - w / 2
+  const x = MOUTH.cx - w / 2
   const y = MOUTH.y - h + 4 + (1 - u) * 30
   g.save()
   g.globalAlpha = Math.min(1, u * 1.4)
@@ -1120,7 +1202,7 @@ export function drawPhone(g: G, device: 0 | 1, title: string, text: string, scro
 export function drawBook(g: G, title: string, text: string, scroll: number, prog: number, u: number) {
   const w = 140
   const h = 96
-  const x = 164 - w / 2
+  const x = MOUTH.cx - w / 2
   const y = MOUTH.y - h + 6 + (1 - u) * 24
   g.save()
   g.globalAlpha = Math.min(1, u * 1.4)
