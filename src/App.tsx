@@ -19,6 +19,7 @@ const OG = SHOT === 'og'
 const UI = !SHOT || ['dark', 'read', 'warn', 'open', 'hot', 'caught', 'torch', 'dawn', 'eve', 'tags', 'keepout', 'rival'].includes(SHOT)
 const EVE = isEve(today()) && SHOT !== 'dark'
 /** the sender's time (?zz=, minutes after 23:00), for a recipient only: never sent to GA */
+// same rule as cards.ts sneakRival (recipient only, ^\d{1,3}$, ≤ 420), kept here so the card module stays lazy
 const RIVAL: number | null = landing.recipient || SHOT === 'rival' ? parseZz(Q.get('zz')) : null
 
 const num = (k: string) => {
