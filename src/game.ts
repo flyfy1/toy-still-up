@@ -269,7 +269,7 @@ export function startGame(host: HTMLElement, hooks: GameHooks, words: Words): Ga
       const col = GLOW_COL[w > 0.5 ? b : a]
       const u = ease(lift)
       drawMouth(g, u, col, dim)
-      const n = ch + 1
+      const n = Math.min(ch + 1, CHAPTERS)
       // the device stands inside the tent: clipped to the mouth, the hem over its top
       g.save()
       mouthClip(g, u)
